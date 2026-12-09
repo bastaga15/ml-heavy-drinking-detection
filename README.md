@@ -1,7 +1,7 @@
-<h1 align="center">🍻 Détecter l'ivresse à partir de l'accéléromètre d'un smartphone</h1>
+<h1 align="center">🍻 Detecting drunkenness from a smartphone accelerometer</h1>
 
 <p align="center">
-  <em>10 secondes de mouvement suffisent-elles pour savoir si quelqu'un a dépassé 0,08 g/dl ?</em>
+  <em>Is 10 seconds of motion enough to tell whether someone is above 0.08 g/dl?</em>
 </p>
 
 <p align="center">
@@ -9,93 +9,100 @@
   <img src="https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn 1.9" />
   <img src="https://img.shields.io/badge/pandas-3.0-150458?logo=pandas&logoColor=white" alt="pandas 3.0" />
   <img src="https://img.shields.io/badge/Jupyter-notebook-F37626?logo=jupyter&logoColor=white" alt="Jupyter" />
-  <img src="https://img.shields.io/badge/licence-MIT-green" alt="Licence MIT" />
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" />
 </p>
 
 ---
 
-## Contexte
+**In short.** Can a phone's accelerometer tell, from 10 seconds of signal, that someone is above the 0.08 g/dl blood alcohol threshold? I built 56 features on 10 s windows, normalised them per participant, and compared four models, each evaluated on participants it had never seen, against a baseline that uses activity level alone. The best AUROC is 0.762; the selected SVM reaches a balanced accuracy of 70.9% but a precision of only 44.3%. That is too weak for any legal or social use; at most it is an indicative signal for mobile health.
 
-Les épisodes d'alcoolisation massive exposent à des risques immédiats : accidents, comportements dangereux. Les interventions mobiles « juste à temps » supposent de détecter l'ivresse au moment où elle survient, sans action de l'utilisateur. Le smartphone, porté en permanence, offre pour cela un capteur passif : l'accéléromètre.
+## Context
 
-**Problématique.** Peut-on détecter, à partir de 10 secondes de signal d'accéléromètre, qu'une personne dépasse le seuil d'alcoolémie de 0,08 g/dl ?
+Heavy drinking episodes expose people to immediate risks such as accidents and dangerous behaviour. "Just-in-time" mobile interventions need to detect intoxication as it happens, without any action from the user. A smartphone, carried all the time, offers a passive sensor for this: the accelerometer.
 
-**Hypothèse.** L'alcool altère la coordination motrice (équilibre, régularité de la marche). Cette altération doit laisser une trace dans le signal, au-delà du simple niveau d'activité.
+**Research question.** Can we detect, from 10 seconds of accelerometer signal, that a person is above the 0.08 g/dl blood alcohol threshold?
+
+**Hypothesis.** Alcohol impairs motor coordination (balance, regularity of gait). This impairment should leave a trace in the signal, beyond the mere level of activity.
 
 <p align="center">
-  <img src="images/signal-sobre-ivre.png" alt="Dix secondes de signal du même participant : oscillations régulières à TAC bas, mouvements par à-coups à TAC élevé" width="850" />
+  <img src="images/signal-sobre-ivre.png" alt="Ten seconds of signal from the same participant: regular oscillations at low TAC, jerky movements at high TAC" width="850" />
   <br />
-  <sub>Même participant, même amplitude : un mouvement régulier à TAC bas, des à-coups à TAC élevé.</sub>
+  <sub>Same participant, same amplitude: regular movement at low TAC, jerky movement at high TAC.</sub>
 </p>
 
-## Jeu de données
+## Dataset
 
-- **13 participants** suivis pendant une tournée des bars (mai 2017), sur environ 24 heures.
-- **Accéléromètre du téléphone** (11 iPhone, 2 Android), annoncé à 40 Hz : 14 millions de mesures.
-- **TAC** (*transdermal alcohol content*) : bracelet de cheville SCRAM, une mesure toutes les 30 minutes environ.
-- **Cible** : état d'ivresse si TAC ≥ 0,08 g/dl.
+- **13 participants** followed during a bar crawl (May 2017), with the ankle-bracelet TAC covering about 24 hours (the paper describes an 18-hour event; the phone accelerometer recorded only 2 to 16 hours per participant).
+- **Phone accelerometer** (11 iPhones, 2 Android phones), nominally sampled at 40 Hz: 14 million measurements.
+- **TAC** (*transdermal alcohol content*): SCRAM ankle bracelet, roughly one measurement every 30 minutes.
+- **Target**: intoxicated if TAC ≥ 0.08 g/dl.
 
 <p align="center">
-  <img src="images/tac-participants.png" alt="Courbes de TAC des 13 participants sur 24 heures, avec le seuil de 0,08 g/dl" width="850" />
+  <img src="images/tac-participants.png" alt="TAC curves of the 13 participants over the bar crawl, with the 0.08 g/dl threshold" width="850" />
 </p>
 
-L'article de référence, Killian et al. (2019), atteint 77,5 % d'accuracy avec une forêt aléatoire.
+The reference paper, Killian et al. (2019), reaches 77.5% accuracy with a random forest.
 
-## Démarche
+## Approach
 
-1. **Exploration** : qualité, couverture et cohérence des deux sources. Elle a révélé une panne de capteur, un fichier d'alcoolémie identique pour deux participants et des téléphones échantillonnant entre 22 et 50 Hz.
-2. **Feature engineering** : nettoyage, découpage en 26 306 fenêtres de 10 s étiquetées, 56 features (intensité, forme, régularité du signal, contexte des 5 dernières minutes), normalisées par participant.
-3. **Apprentissage** : comparaison de quatre modèles, chacun évalué sur un participant qu'il n'a jamais vu, face à une référence fondée sur l'activité seule.
-4. **Réglage des hyperparamètres**, puis analyse des erreurs.
+1. **Exploration**: quality, coverage and consistency of the two sources. It revealed a sensor failure, an identical alcohol file for two participants, and phones sampling between 22 and 50 Hz.
+2. **Feature engineering**: cleaning, then segmentation into 26,306 labelled 10 s windows with 56 features (intensity, shape and regularity of the signal, context of the previous 5 minutes), normalised per participant.
+3. **Modelling**: comparison of four models, each evaluated on a participant it has never seen, against a baseline based on activity alone.
+4. **Hyperparameter tuning**, then error analysis.
 
-## Résultats
+## Results
 
-| Modèle | AUROC | Exactitude équilibrée | Précision | Rappel |
+| Model | AUROC | Balanced accuracy | Precision | Recall |
 |---|---|---|---|---|
-| **SVM (retenu)** | **0,762** | **70,9 %** | 44,3 % | 86,2 % |
-| Forêt aléatoire | 0,762 | 70,0 % | 45,8 % | 77,8 % |
-| Gradient boosting | 0,753 | 68,2 % | 48,3 % | 64,6 % |
-| Régression logistique | 0,662 | 67,0 % | 45,3 % | 67,2 % |
-| Référence : activité seule | 0,625 | 61,2 % | 38,9 % | 63,0 % |
+| **SVM (selected)** | **0.762** | **70.9%** | 44.3% | 86.2% |
+| Random forest | 0.762 | 70.0% | 45.8% | 77.8% |
+| Gradient boosting | 0.753 | 68.2% | 48.3% | 64.6% |
+| Logistic regression | 0.662 | 67.0% | 45.3% | 67.2% |
+| Baseline: activity only | 0.625 | 61.2% | 38.9% | 63.0% |
 
-Après un nettoyage complet du jeu de données, la construction de variables caractérisant l'intensité, la forme et la régularité des signaux, ainsi que la comparaison de quatre modèles par validation croisée, le SVM s'impose comme le meilleur algorithme. Il atteint une AUROC de 76 % et une exactitude équilibrée de 71 %.
+The SVM and the random forest tie on AUROC (0.762). I kept the SVM because it has a higher balanced accuracy (70.9% vs 70.0%) and a higher recall (86.2% vs 77.8%), at the cost of a slightly lower precision. With only 8 participants who alternate between sober and drunk, and no confidence intervals, the differences between the top models are not statistically established, so the SVM should not be read as clearly better than the random forest. Hyperparameters are tuned on the same participants as the evaluation, so these scores are slightly optimistic (see the methodological caveats below).
 
-Cependant, ces résultats globaux masquent une limite majeure : la précision du modèle plafonne à 44 %, ce qui signifie que plus d'une alerte d'ivresse sur deux est un faux positif. La séparation s'appuie presque exclusivement sur le niveau d'activité globale de l'utilisateur, et aucun modèle ne parvient à faire mieux que ce simple indicateur pour suivre une personne donnée. En l'état, ces performances restent trop fragiles pour un contexte social ou juridique comme un contrôle d'alcoolémie, où le coût d'une fausse accusation est inacceptable. Pour des applications de santé mobile, l'outil ne pourrait servir qu'à titre indicatif, en combinant plusieurs prédictions sur 1 à 2 minutes pour stabiliser la décision.
+**Limits.** These overall results hide a major limitation: precision plateaus at 44%, which means more than one drunkenness alert in two is a false positive. The separation relies almost entirely on the user's overall activity level, and no model does better than this simple indicator at tracking a given person. As it stands, this performance is too fragile for a social or legal context such as a breathalyser check, where the cost of a false accusation is unacceptable. For mobile health applications, the tool could only serve as an indicative signal, combining several predictions over 1 to 2 minutes to stabilise the decision.
 
 <p align="center">
-  <img src="images/erreurs-svm.png" alt="TAC réel des fenêtres mal classées par le SVM : faux positifs autour de 0,05 g/dl, faux négatifs autour de 0,13 g/dl" width="600" />
+  <img src="images/erreurs-svm.png" alt="True TAC of the windows misclassified by the SVM: false positives around 0.05 g/dl, false negatives around 0.13 g/dl" width="600" />
   <br />
-  <sub>Les erreurs ne se limitent pas aux fenêtres proches du seuil : beaucoup sont des cas francs.</sub>
+  <sub>The errors are not limited to windows close to the threshold: many are clear-cut cases.</sub>
 </p>
 
-##  Limites et pistes
+## Limitations and next steps
 
-Ce manque de précision s'explique en grande partie par la qualité et la structure des données. Sur les 19 participants initiaux, seuls 12 présentaient des enregistrements exploitables, et seulement 8 ont effectivement alterné entre sobriété et ivresse au cours du suivi. La position du téléphone (poche, sac, main ou table) et son orientation étaient inconnues, ce qui empêche d'associer les axes d'accélération à une direction de déplacement.
+This lack of precision is largely explained by the quality and structure of the data. Of the 19 initial participants, only 12 had usable recordings, and only 8 actually alternated between sober and drunk during the follow-up. The position of the phone (pocket, bag, hand or table) and its orientation were unknown, which makes it impossible to relate the acceleration axes to a direction of travel.
 
-Pistes :
+Next steps:
 
-- imposer un capteur unique pour tous les sujets ;
-- isoler la marche réelle via les algorithmes natifs du téléphone ;
-- ajuster le seuil de décision selon le cas d'usage ;
-- collecter davantage de données, avec une période sobre de référence pour chaque individu ;
-- tester les coefficients MFCC, principal gain de la littérature, sous une validation stricte par participant ;
-- appliquer des réseaux convolutifs ou récurrents directement au signal brut, à condition de disposer de beaucoup plus de participants.
+- impose the same sensor on all subjects;
+- isolate actual walking with the phone's native algorithms;
+- adjust the decision threshold to the use case;
+- collect more data, with a sober reference period for each individual;
+- test MFCC coefficients, the main gain reported in the literature, under strict per-participant validation;
+- apply convolutional or recurrent networks directly to the raw signal, provided there are many more participants.
 
-Deux limites de méthode à garder en tête : la normalisation par participant utilise toute sa session, donc elle n'est pas utilisable telle quelle en temps réel, et les hyperparamètres sont réglés sur les mêmes participants que l'évaluation, ce qui rend les scores légèrement optimistes.
+**Two methodological caveats to keep in mind.**
 
-## Lancer le notebook
+- Per-participant normalisation uses the whole session of each participant, so it cannot be used as is in real time.
+- Hyperparameters are tuned on the same participants as the evaluation, which makes the scores slightly optimistic. Nested cross-validation would be the proper fix.
 
-Prérequis : Python 3.13 (version utilisée ; les versions récentes de pandas demandent au moins 3.11).
+## Running the notebook
+
+The notebook and the text inside its figures are in French.
+
+Requirements: Python 3.13 (the version used; recent versions of pandas require at least 3.11).
 
 ```bash
-git clone https://github.com/bastaga15/bar-crawl-heavy-drinking.git
+git clone https://github.com/bastaga15/ml-heavy-drinking-detection.git
 cd ml-heavy-drinking-detection
 python -m venv .venv
-source .venv/bin/activate        # Windows : .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**Données.** Le jeu de données (150 Mo compressé, 660 Mo décompressé) n'est pas inclus. Téléchargez `data.zip` sur la page [Bar Crawl: Detecting Heavy Drinking](https://archive.ics.uci.edu/dataset/515/bar+crawl+detecting+heavy+drinking) de l'UCI, puis décompressez-le dans un dossier `data/` à la racine :
+**Data.** The dataset (150 MB compressed, 660 MB uncompressed) is not included. Download `data.zip` from the UCI page [Bar Crawl: Detecting Heavy Drinking](https://archive.ics.uci.edu/dataset/515/bar+crawl+detecting+heavy+drinking), then unzip it into a `data/` folder at the repository root:
 
 ```
 data/
@@ -106,25 +113,25 @@ data/
   raw_tac/
 ```
 
-Sur Google Colab, le notebook lit les données dans `MyDrive/data/` après avoir monté le Drive.
+On Google Colab, the notebook reads the data from `MyDrive/data/` after mounting the Drive.
 
 ```bash
 jupyter notebook BarCrawlDetectingHeavyDrinking.ipynb
 ```
 
-Puis « Restart & Run All ». Les grilles de réglage du SVM et de la forêt aléatoire sont les étapes les plus longues.
+Then "Restart & Run All". The SVM and random forest tuning grids are the slowest steps.
 
-## 📚 Références
+## 📚 References
 
-- Killian, J. A., Passino, K. M., Nandi, A., Madden, D. R. et Clapp, J. (2019). *Learning to Detect Heavy Drinking Episodes Using Smartphone Accelerometer Data.* KDH workshop, IJCAI 2019. [PDF](http://ceur-ws.org/Vol-2429/paper6.pdf)
-- Jeu de données : Killian, J., Madden, D. et Clapp, J. *Bar Crawl: Detecting Heavy Drinking*, UCI Machine Learning Repository, [doi:10.24432/C5TK6G](https://doi.org/10.24432/C5TK6G), licence CC BY 4.0.
+- Killian, J. A., Passino, K. M., Nandi, A., Madden, D. R. and Clapp, J. (2019). *Learning to Detect Heavy Drinking Episodes Using Smartphone Accelerometer Data.* KDH workshop, IJCAI 2019. [PDF](http://ceur-ws.org/Vol-2429/paper6.pdf)
+- Dataset: Killian, J., Madden, D. and Clapp, J. *Bar Crawl: Detecting Heavy Drinking*, UCI Machine Learning Repository, [doi:10.24432/C5TK6G](https://doi.org/10.24432/C5TK6G), CC BY 4.0 license.
 
-## 📄 Licence
+## 📄 License
 
-Code sous licence MIT (voir `LICENSE`). Les données appartiennent à leurs auteurs et sont diffusées par l'UCI sous licence CC BY 4.0.
+Code released under the MIT license (see `LICENSE`). The data belongs to its authors and is distributed by UCI under the CC BY 4.0 license.
 
 ---
 
 <p align="center">
-  Projet réalisé dans le cadre du cursus de l'ISAE-SUPAERO par <strong>Bastien Lechat</strong>, <a href="https://lectech.fr">LecTech</a>
+  Project carried out as part of the ISAE-SUPAERO curriculum by <strong>Bastien Lechat</strong>, <a href="https://lectech.fr">LecTech</a>
 </p>
