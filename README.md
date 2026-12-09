@@ -14,7 +14,7 @@
 
 ---
 
-**In short.** Can a phone's accelerometer tell, from 10 seconds of signal, that someone is above the 0.08 g/dl blood alcohol threshold? I built 56 features on 10 s windows, normalised them per participant, and compared four models, each evaluated on participants it had never seen, against a baseline that uses activity level alone. The best AUROC is 0.762; the selected SVM reaches a balanced accuracy of 70.9% but a precision of only 44.3%. That is too weak for any legal or social use; at most it is an indicative signal for mobile health.
+ Can a phone's accelerometer tell, from 10 seconds of signal, that someone is above the 0.08 g/dl blood alcohol threshold? I built 56 features on 10s windows, normalised them per participant, and compared four models, each evaluated on participants it had never seen, against a baseline that uses activity level alone. The best AUROC is 0.762; the selected SVM reaches a balanced accuracy of 70.9% but a precision of only 44.3%. That is too weak for any legal or social use; at most it is an indicative signal for mobile health.
 
 ## Context
 
@@ -46,7 +46,7 @@ The reference paper, Killian et al. (2019), reaches 77.5% accuracy with a random
 ## Approach
 
 1. **Exploration**: quality, coverage and consistency of the two sources. It revealed a sensor failure, an identical alcohol file for two participants, and phones sampling between 22 and 50 Hz.
-2. **Feature engineering**: cleaning, then segmentation into 26,306 labelled 10 s windows with 56 features (intensity, shape and regularity of the signal, context of the previous 5 minutes), normalised per participant.
+2. **Feature engineering**: cleaning, then segmentation into 26,306 labelled 10s windows with 56 features (intensity, shape and regularity of the signal, context of the previous 5 minutes), normalised per participant.
 3. **Modelling**: comparison of four models, each evaluated on a participant it has never seen, against a baseline based on activity alone.
 4. **Hyperparameter tuning**, then error analysis.
 
